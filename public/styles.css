@@ -310,14 +310,6 @@ button:focus-visible {
   padding: 0;
 }
 
-.is-welcome .clock-main {
-  font-size: clamp(2rem, 3.6vw, 4rem);
-}
-
-.is-welcome .clock-second {
-  font-size: clamp(1rem, 1.4vw, 1.5rem);
-}
-
 .review-panel {
   display: grid;
   justify-self: center;
@@ -529,6 +521,16 @@ button:focus-visible {
   .is-review .screen-content {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 26rem) {
+  .screen.is-welcome {
+    padding-block: max(0.25rem, env(safe-area-inset-top)) max(0.25rem, env(safe-area-inset-bottom));
+  }
+
+  .is-welcome .screen-content {
+    gap: 0.5rem;
   }
 }
 
