@@ -8,20 +8,23 @@ import subprocess
 from functools import partial
 from http import HTTPStatus
 from http.client import HTTPException
+from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
-from slides import MAX_PHOTO_BYTES, SlideInputError, SlideStore, read_upload
+from admin_auth import AdminSessions, LoginThrottled, SESSION_COOKIE, SESSION_SECONDS
+from slides import MAX_PHOTO_BYTES, SlideInputError, SlideOrderConflict, SlideStore, read_upload
 
 
 REVIEW_URL = "https://raw.githubusercontent.com/chaejh1009/screen_clock/main/public/review.json"
 REVIEW_REFRESH_SECONDS = 600
 REVIEW_MAX_BYTES = 32 * 1024
+TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 
 
 def valid_review(content):
@@ -78,49 +81,127 @@ def sync_review(server, stop):
 
 
 class ClockRequestHandler(SimpleHTTPRequestHandler):
-    def content(self, data, media_type, status=HTTPStatus.OK, cache="no-store"):
+    def session_token(self):
+        cookies = SimpleCookie()
+        try:
+            cookies.load(self.headers.get("Cookie", ""))
+        except CookieError:
+            return None
+        entry = cookies.get(SESSION_COOKIE)
+        return entry.value if entry else None
+
+    def kiosk_query(self):
+        query = parse_qs(urlsplit(self.path).query)
+        return "?kiosk=1" if query.get("kiosk") == ["1"] else ""
+
+    def admin_page(self, filename, status=HTTPStatus.OK, error=""):
+        html = (TEMPLATE_DIR / filename).read_text(encoding="utf-8")
+        html = html.replace("{{kiosk}}", self.kiosk_query()).replace("{{error}}", error)
+        return self.content(html.encode(), "text/html; charset=utf-8", status)
+
+    def redirect_admin(self, path, *, session=None):
+        self.send_response(HTTPStatus.SEE_OTHER)
+        self.send_header("Location", path + self.kiosk_query())
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        if session is not None:
+            max_age = SESSION_SECONDS if session else 0
+            self.send_header("Set-Cookie", f"{SESSION_COOKIE}={session}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Strict")
+        self.end_headers()
+
+    def same_origin(self):
+        origin = self.headers.get("Origin")
+        if origin is not None and origin != f"http://{self.headers.get('Host')}":
+            self.reply_json(HTTPStatus.FORBIDDEN, {"error": "시계를 연 주소에서 요청해 주세요."})
+            return False
+        return True
+
+    def can_edit(self):
+        if not self.server.sessions.active(self.session_token()):
+            self.reply_json(HTTPStatus.UNAUTHORIZED, {"error": "슬라이드를 변경하려면 관리자 로그인이 필요합니다."})
+            return False
+        return self.same_origin()
+
+    def login(self):
+        if not self.same_origin():
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if self.headers.get_content_type() != "application/x-www-form-urlencoded" or not 0 < size <= 4096:
+                raise ValueError
+            fields = parse_qs(self.rfile.read(size).decode(), max_num_fields=2, errors="strict", strict_parsing=True)
+            username, = fields.get("username", [])
+            password, = fields.get("password", [])
+            token = self.server.sessions.login(username, password, self.client_address[0], self.session_token())
+        except ValueError:
+            status, error = HTTPStatus.BAD_REQUEST, "아이디와 비밀번호를 입력해 주세요."
+        except LoginThrottled:
+            status, error = HTTPStatus.TOO_MANY_REQUESTS, "로그인 시도가 많습니다. 1분 후 다시 시도해 주세요."
+        else:
+            if token:
+                self.redirect_admin("/manage.html", session=token)
+                return
+            status, error = HTTPStatus.UNAUTHORIZED, "아이디 또는 비밀번호를 확인해 주세요."
+        with self.admin_page("login.html", status, error) as body:
+            self.copyfile(body, self.wfile)
+
+    def content(self, data, media_type, status=HTTPStatus.OK):
         self.send_response(status)
         self.send_header("Content-Type", media_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", cache)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         return BytesIO(data)
 
     def send_head(self):
         path = urlsplit(self.path).path
-        if path == "/review.json":
+        if path == "/manage.html":
+            if self.server.sessions.active(self.session_token()):
+                return self.admin_page("manage.html")
+            self.redirect_admin("/login")
+        elif path == "/login":
+            if not self.server.sessions.active(self.session_token()):
+                return self.admin_page("login.html")
+            self.redirect_admin("/manage.html")
+        elif path == "/review.json":
             data = self.server.review_content
             if data is not None:
                 return self.content(data, "application/json; charset=utf-8")
             self.send_error(HTTPStatus.SERVICE_UNAVAILABLE)
-        elif path == "/api/slides":
+        elif path in ("/api/slides", "/api/admin/slides"):
+            admin = path == "/api/admin/slides"
+            if admin and not self.server.sessions.active(self.session_token()):
+                return self.json_content(HTTPStatus.UNAUTHORIZED, {"error": "관리자 로그인이 필요합니다."})
             try:
-                data = json.dumps(self.server.slides.list_slides(), ensure_ascii=False).encode()
+                slides = self.server.slides.list_slides(include_hidden=admin)
             except sqlite3.Error:
                 self.send_error(HTTPStatus.SERVICE_UNAVAILABLE)
                 return None
-            return self.content(data, "application/json; charset=utf-8")
-        elif match := re.fullmatch(r"/api/slides/([0-9a-f]{32})/photo", path):
-            photo = self.server.slides.photo(match[1])
+            return self.json_content(HTTPStatus.OK, slides)
+        elif match := re.fullmatch(r"/api/slides/([a-z0-9-]+)/photo", path):
+            version = parse_qs(urlsplit(self.path).query).get("v", [None])[0]
+            photo = self.server.slides.photo(match[1], version, include_hidden=self.server.sessions.active(self.session_token()))
             if photo:
                 media_type, data = photo
-                return self.content(data, media_type, cache="private, max-age=31536000, immutable")
+                return self.content(data, media_type)
             self.send_error(HTTPStatus.NOT_FOUND)
         else:
             return super().send_head()
         return None
 
+    def json_content(self, status, value):
+        return self.content(json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8", status)
+
     def reply_json(self, status, value):
-        with self.content(json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8", status) as body:
+        with self.json_content(status, value) as body:
             self.copyfile(body, self.wfile)
 
     def save_slide(self, key=None):
-        origin = self.headers.get("Origin")
-        if origin is not None and origin != f"http://{self.headers.get('Host')}":
-            self.reply_json(HTTPStatus.FORBIDDEN, {"error": "시계를 연 주소에서 저장해 주세요."})
+        if not self.can_edit():
             return
-        limit = MAX_PHOTO_BYTES + 32 * 1024 if key is None else 16 * 1024
+        multipart = self.headers.get_content_type() == "multipart/form-data"
+        limit = MAX_PHOTO_BYTES + 32 * 1024 if multipart else 16 * 1024
         try:
             size = int(self.headers.get("Content-Length", ""))
             if not 0 < size <= limit:
@@ -129,22 +210,56 @@ class ClockRequestHandler(SimpleHTTPRequestHandler):
             body = self.rfile.read(size)
             if len(body) != size:
                 raise ValueError("업로드가 완료되지 않았습니다.")
-            if key is None:
-                key = self.server.slides.add(read_upload(self.headers.get("Content-Type", ""), body))
-                status = HTTPStatus.CREATED
+            if multipart:
+                settings, photo = read_upload(self.headers["Content-Type"], body)
             else:
-                self.server.slides.update(key, json.loads(body))
-                status = HTTPStatus.OK
+                settings, photo = json.loads(body), None
+            slide = self.server.slides.save(key, settings, photo)
         except SlideInputError as error:
             self.reply_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
         except (ValueError, TypeError):
-            self.reply_json(HTTPStatus.BAD_REQUEST, {"error": "사진 형식, 멘트 길이와 시계 위치를 확인해 주세요."})
+            self.reply_json(HTTPStatus.BAD_REQUEST, {"error": "사진 파일과 항목 설정을 확인해 주세요."})
         except KeyError:
-            self.reply_json(HTTPStatus.NOT_FOUND, {"error": "사진을 찾을 수 없습니다."})
+            self.reply_json(HTTPStatus.NOT_FOUND, {"error": "슬라이드를 찾을 수 없습니다."})
         except sqlite3.Error:
-            self.reply_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "사진을 저장할 수 없습니다. 서버의 저장 공간을 확인해 주세요."})
+            self.reply_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "슬라이드를 저장할 수 없습니다. 서버의 저장 공간을 확인해 주세요."})
         else:
-            self.reply_json(status, {"id": key})
+            status = HTTPStatus.CREATED if key is None else HTTPStatus.OK
+            self.reply_json(status, {"id": slide["id"], "slide": slide})
+
+    def edit_playback(self):
+        match = re.fullmatch(r"/api/admin/slides/([a-z0-9-]+)", urlsplit(self.path).path)
+        if not match:
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        if not self.can_edit():
+            return
+        try:
+            if self.command == "DELETE":
+                slides = self.server.slides.delete_slide(match[1])
+            else:
+                size = int(self.headers.get("Content-Length", "0"))
+                if self.headers.get_content_type() != "application/json" or not 0 < size <= 4096:
+                    raise SlideInputError("재생 목록 변경 요청을 확인해 주세요.")
+                slides = self.server.slides.update_playback(match[1], json.loads(self.rfile.read(size)))
+        except SlideOrderConflict as error:
+            self.reply_json(HTTPStatus.CONFLICT, {"error": str(error)})
+        except SlideInputError as error:
+            self.reply_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+        except ValueError:
+            self.reply_json(HTTPStatus.BAD_REQUEST, {"error": "재생 목록 변경 요청을 확인해 주세요."})
+        except KeyError:
+            self.reply_json(HTTPStatus.NOT_FOUND, {"error": "슬라이드가 이미 삭제되었거나 목록에 없습니다."})
+        except sqlite3.Error:
+            self.reply_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "재생 목록을 저장할 수 없습니다."})
+        else:
+            self.reply_json(HTTPStatus.OK, {"slides": slides})
+
+    def do_PATCH(self):
+        self.edit_playback()
+
+    def do_DELETE(self):
+        self.edit_playback()
 
     def do_PUT(self):
         match = re.fullmatch(r"/api/slides/([a-z0-9-]+)", urlsplit(self.path).path)
@@ -154,7 +269,16 @@ class ClockRequestHandler(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
 
     def do_POST(self):
-        if urlsplit(self.path).path == "/api/slides":
+        path = urlsplit(self.path).path
+        if path == "/login":
+            self.login()
+            return
+        if path == "/logout":
+            if self.same_origin():
+                self.server.sessions.logout(self.session_token())
+                self.redirect_admin("/login", session="")
+            return
+        if path == "/api/slides":
             self.save_slide()
             return
         if self.path != "/exit" or self.server.kiosk is None:
@@ -221,6 +345,7 @@ def main():
     try:
         with ThreadingHTTPServer((host, args.port), handler) as server:
             server.kiosk = None
+            server.sessions = AdminSessions()
             server.slides = SlideStore(public_dir, args.data_dir)
             server.review_content = read_bundled_review(public_dir / "review.json")
             sync_stop = Event()

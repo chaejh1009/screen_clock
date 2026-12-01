@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101313">
+  <title>슬라이드 관리 · 풍경 시계</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="manage.css">
+  <script src="manage.js" type="module"></script>
+</head>
+<body class="editor-page">
+  <main class="editor">
+    <header class="editor-header">
+      <div><a id="back" href="/{{kiosk}}">← 풍경 시계</a><h1>슬라이드 관리</h1></div>
+      <div class="editor-actions">
+        <a class="toolbar-button" id="view-slide" href="/" hidden>이 슬라이드 보기</a>
+        <form method="post" action="/logout{{kiosk}}">
+          <button class="toolbar-button" type="submit">로그아웃</button>
+        </form>
+      </div>
+    </header>
+    <form id="editor-form">
+      <section class="preview-pane" aria-labelledby="preview-heading">
+        <h2 id="preview-heading">슬라이드 미리보기</h2>
+        <div class="preview-frame" id="preview-frame">
+          <iframe id="preview" title="시계 화면 미리보기" src="/?preview=1" tabindex="-1"></iframe>
+          <div class="position-surface" id="position-surface" aria-hidden="true"></div>
+        </div>
+        <p class="preview-hint">흰색 멘트와 시계를 각각 끌어 옮길 수 있습니다. 목록에서 항목을 선택한 뒤 원하는 곳을 눌러도 됩니다.</p>
+      </section>
+      <div class="settings-pane">
+        <section class="playlist-panel" aria-labelledby="playlist-heading">
+          <div class="playlist-heading">
+            <h2 id="playlist-heading">재생 목록</h2>
+            <button type="button" id="new-slide" disabled>＋ 새 슬라이드</button>
+          </div>
+          <p id="playlist-help">손잡이를 끌거나 선택한 뒤 ↑·↓ 키로 옮기세요. 순서와 노출 여부는 바로 저장됩니다.</p>
+          <ol id="playlist" aria-label="슬라이드 재생 순서"></ol>
+          <p id="playlist-empty" hidden>등록된 슬라이드가 없습니다.</p>
+          <p id="playlist-status" class="editor-status" role="status"></p>
+          <a class="login-again" id="playlist-login" href="/login{{kiosk}}" target="_blank" rel="noopener" hidden>새 탭에서 다시 로그인</a>
+          <template id="playlist-row">
+            <li>
+              <button class="drag-handle" data-action="move" type="button" draggable="true" aria-describedby="playlist-help" aria-keyshortcuts="ArrowUp ArrowDown"><span aria-hidden="true">⠿</span></button>
+              <button class="slide-title" data-action="select" type="button" draggable="true"><span class="slide-index" aria-hidden="true"></span><span class="slide-name"></span></button>
+              <label class="visibility-toggle"><input type="checkbox" data-action="visible">노출</label>
+              <button class="slide-delete" data-action="delete" type="button">삭제</button>
+            </li>
+          </template>
+        </section>
+        <fieldset>
+          <legend>화면 항목</legend>
+          <ul id="item-list" aria-label="화면 항목"></ul>
+        </fieldset>
+        <div class="file-field" id="file-field" hidden>
+          <label for="photo">사진 파일</label>
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="formats">
+          <small id="formats">JPG · PNG · WebP, 최대 10MB</small>
+          <button class="reset-position" type="button" id="restore-photo" hidden>기본 사진으로</button>
+        </div>
+        <div class="file-field" id="caption-field" hidden>
+          <label for="caption" id="caption-label">흰색 멘트 내용</label>
+          <textarea id="caption" rows="3" maxlength="240" placeholder="화면에 표시할 멘트"></textarea>
+        </div>
+        <div class="file-field" id="clock-label-field" hidden>
+          <label for="clock-label">시계 위 주황색 문구</label>
+          <input id="clock-label" type="text" maxlength="240" placeholder="비워 두면 주황색 문구를 숨깁니다">
+        </div>
+        <fieldset id="size-fields" hidden>
+          <legend>표시 크기 (기본 100%)</legend>
+          <div class="axis">
+            <label for="item-size" id="item-size-label">시계 크기</label>
+            <input type="range" id="item-size" name="size" min="50" max="200" value="100">
+            <output for="item-size">100%</output>
+          </div>
+          <div class="axis" id="label-size-row" hidden>
+            <label for="label-size">주황색 문구 크기</label>
+            <input type="range" id="label-size" name="labelSize" min="50" max="200" value="100">
+            <output for="label-size">100%</output>
+          </div>
+          <small>글씨가 잘리지 않도록 화면에 들어가는 범위까지 확대합니다.</small>
+        </fieldset>
+        <fieldset id="position-fields" hidden>
+          <legend id="position-label">위치</legend>
+          <div class="axis">
+            <label for="position-x">가로</label><input id="position-x" type="range" min="0" max="100" value="50"><output for="position-x" id="value-x">50%</output>
+          </div>
+          <div class="axis">
+            <label for="position-y">세로</label><input id="position-y" type="range" min="0" max="100" value="50"><output for="position-y" id="value-y">50%</output>
+          </div>
+          <button type="button" class="reset-position" id="reset-position">기본 위치로</button>
+        </fieldset>
+        <label class="visibility-toggle" id="draft-visibility" hidden><input id="draft-visible" type="checkbox" checked>공개 시계에 노출</label>
+        <button type="submit" class="save-button" id="save" disabled>슬라이드 추가</button>
+        <p id="editor-status" class="editor-status" role="status"></p>
+        <a class="login-again" id="login-again" href="/login{{kiosk}}" target="_blank" rel="noopener" hidden>새 탭에서 다시 로그인</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

@@ -40,6 +40,11 @@ const previewMode = options.has("preview");
 const kioskMode = options.get("kiosk") === "1";
 const manageSlides = document.querySelector("#manage-slides");
 const slideCaption = document.querySelector("#slide-caption");
+const stage = document.querySelector(".screen-content");
+const footer = document.querySelector(".photo-bar");
+const clockWidget = document.querySelector(".clock");
+const captionWidget = document.querySelector("#caption-widget");
+const emptySlides = document.querySelector("#empty-slides");
 const photoDescription = document.querySelector("#photo-description");
 const clockScreen = document.querySelector(".screen");
 const welcomeMessage = document.querySelector(".welcome-message");
@@ -59,20 +64,26 @@ let photoTimer;
 let reviewReady = false;
 let loadingReview = false;
 
+function itemOf(slide, type) {
+  return slide?.items.find(item => item.type === type);
+}
+
 function setSlides(list, selectedId) {
   const previous = slides[currentPhoto]?.id;
+  const previousCount = slides.length;
   const existing = new Map(Array.from(landscapeBox.children, image => [image.dataset.id, image]));
   slides = list;
   photos = list.map(slide => {
+    const photo = itemOf(slide, "photo");
+    if (!photo?.src) return null;
     const image = existing.get(slide.id) ?? new Image();
     image.className = "landscape";
     image.alt = "";
     image.decoding = "async";
     image.dataset.id = slide.id;
-    if (!slide.src) image.removeAttribute("src");
-    image.toggleAttribute("data-welcome", Boolean(slide.welcome));
-    image.toggleAttribute("data-poster", Boolean(slide.poster));
-    image.style.setProperty("--focus", slide.focus ?? "50% 50%");
+    image.toggleAttribute("data-welcome", Boolean(photo.welcome));
+    image.toggleAttribute("data-poster", Boolean(photo.poster));
+    image.style.setProperty("--focus", photo.focus ?? "50% 50%");
     return image;
   });
   steps = list.map((slide, index) => {
@@ -84,12 +95,17 @@ function setSlides(list, selectedId) {
     step.addEventListener("click", () => showPhoto(index));
     return step;
   });
-  landscapeBox.replaceChildren(...photos);
+  landscapeBox.replaceChildren(...photos.filter(Boolean));
   photoSteps.replaceChildren(...steps);
   const index = list.findIndex(slide => slide.id === (selectedId ?? previous));
-  currentPhoto = Math.max(0, index);
+  currentPhoto = index >= 0 ? index : (previous && list.length ? currentPhoto % list.length : 0);
   photoControls.hidden = !previewMode && list.length < 2;
-  showPhoto(currentPhoto, !previous || previous !== slides[currentPhoto].id);
+  if (!list.length) {
+    schedulePhoto();
+    updatePhotoLayout();
+    return;
+  }
+  showPhoto(currentPhoto, previousCount !== list.length || previous !== list[currentPhoto].id);
 }
 
 function schedulePhoto() {
@@ -99,35 +115,119 @@ function schedulePhoto() {
   }
 }
 
-function updatePhotoLayout() {
-  const slide = slides[currentPhoto];
-  if (!slide) return;
-  const selectedReview = reviewReady ? slide.review : undefined;
-  welcomeMessage.hidden = !slide.welcome;
-  clockScreen.classList.toggle("is-welcome", Boolean(slide.welcome));
-  clockScreen.classList.toggle("is-review", Boolean(selectedReview));
-  clockScreen.classList.toggle("is-poster", Boolean(slide.poster));
-  clockScreen.classList.toggle("is-uploaded", Boolean(slide.uploaded));
-  clockScreen.dataset.tone = slide.tone ?? "";
-  const position = slide.clock ?? slide.defaultClock;
-  clockScreen.classList.toggle("is-positioned", Boolean(position));
+function positionWidget(widget, position) {
+  widget.classList.toggle("placed-widget", Boolean(position));
   if (position) {
-    clockScreen.style.setProperty("--clock-x", position.x + "%");
-    clockScreen.style.setProperty("--clock-y", position.y + "%");
-  }
-  clockPlace.textContent = slide.place ?? "";
-  clockPlace.hidden = !slide.place;
-  slideCaption.textContent = slide.caption ?? "";
-  slideCaption.hidden = !slide.caption;
-  clockScreen.classList.toggle("has-caption", Boolean(slide.caption));
-  photoDescription.textContent = slide.description ?? "";
-  photoName.textContent = slide.name;
-  photoRegion.textContent = slide.region ?? "";
-  photoLocation.hidden = Boolean(slide.welcome || slide.review || slide.uploaded || slide.poster || slide.caption);
-  for (const panel of reviewPanels) {
-    panel.hidden = panel.id !== selectedReview;
+    widget.style.setProperty("--widget-x", position.x + "%");
+    widget.style.setProperty("--widget-y", position.y + "%");
   }
 }
+
+function renderCaption(caption) {
+  const style = caption?.style;
+  const isWelcome = style === "welcome";
+  const isLocation = style === "location";
+  const review = reviewReady && (style === "project-review" || style === "blog-review");
+  const text = caption?.text ?? "";
+  const lines = text.split("\n");
+  const inFooter = caption && !caption.position && (!style || isLocation);
+  const parent = inFooter ? footer : stage;
+  if (captionWidget.parentElement !== parent) parent.prepend(captionWidget);
+  captionWidget.hidden = !caption;
+  captionWidget.classList.toggle("location-caption", isLocation);
+  positionWidget(captionWidget, caption?.position);
+  welcomeMessage.hidden = !isWelcome;
+  photoLocation.hidden = !isLocation;
+  if (isWelcome) {
+    const intro = document.querySelector("#welcome-intro");
+    intro.hidden = lines.length < 2;
+    intro.textContent = lines.length > 1 ? lines[0] : "";
+    document.querySelector("#welcome-heading").textContent = lines[1] || lines[0];
+  }
+  if (isLocation) {
+    photoName.textContent = lines[0];
+    photoRegion.textContent = lines.slice(1).join("\n");
+  }
+  slideCaption.textContent = isWelcome ? lines.slice(2).join("\n") : text;
+  slideCaption.hidden = isLocation || !slideCaption.textContent;
+  for (const panel of reviewPanels) {
+    panel.hidden = !review || panel.id !== style;
+  }
+  clockScreen.classList.toggle("is-review", Boolean(review));
+  clockScreen.classList.toggle("is-welcome", isWelcome);
+}
+
+function sizesFit() {
+  const viewport = document.documentElement;
+  if (clockScreen.scrollWidth > viewport.clientWidth + 1 || clockScreen.scrollHeight > viewport.clientHeight + 1) return false;
+  if (clockWidget.hidden) return true;
+  const box = clockWidget.getBoundingClientRect();
+  const area = stage.getBoundingClientRect();
+  return clockTime.scrollWidth <= clockWidget.clientWidth + 1 &&
+    box.left >= area.left - 1 && box.right <= area.right + 1 &&
+    box.top >= area.top - 1 && box.bottom <= area.bottom + 1;
+}
+
+function sizeWidgets() {
+  const slide = slides[currentPhoto];
+  const clock = itemOf(slide, "clock");
+  const parts = [
+    [clockWidget, clock?.size],
+    [clockPlace, clock?.labelSize],
+    [captionWidget, itemOf(slide, "caption")?.size]
+  ];
+  const setSize = (widget, percent) => widget.style.setProperty("--font-scale", percent / 100);
+  const enlarged = [];
+  for (const [widget, value] of parts) {
+    const percent = Number.isInteger(value) && value >= 50 && value <= 200 ? value : 100;
+    setSize(widget, percent);
+    if (!widget.hidden && percent > 100) enlarged.push([widget, percent]);
+  }
+  if (!enlarged.length || sizesFit()) return;
+
+  // Start at the normal layout, then give each part as much of its requested enlargement as fits.
+  for (const [widget] of enlarged) setSize(widget, 100);
+  for (const [widget, requested] of enlarged) {
+    setSize(widget, requested);
+    if (sizesFit()) continue;
+    let low = 100;
+    let high = requested - 1;
+    while (low < high) {
+      const percent = Math.ceil((low + high) / 2);
+      setSize(widget, percent);
+      if (sizesFit()) low = percent;
+      else high = percent - 1;
+    }
+    setSize(widget, low);
+  }
+}
+
+function updatePhotoLayout() {
+  const slide = slides[currentPhoto];
+  const clock = itemOf(slide, "clock");
+  const photo = itemOf(slide, "photo");
+  const caption = itemOf(slide, "caption");
+  renderCaption(caption);
+  const position = clock?.position ?? clock?.defaultPosition;
+  positionWidget(clockWidget, position);
+  clockWidget.hidden = !clock;
+  const label = (clock?.label ?? clock?.place?.toUpperCase() ?? "").trim();
+  clockPlace.textContent = label;
+  clockPlace.hidden = !label;
+  clockPlace.style.setProperty("--label-length", Math.max(1, label.length));
+  photoDescription.textContent = photo?.description ?? "";
+  clockScreen.dataset.tone = photo?.tone ?? "";
+  clockScreen.classList.toggle("is-poster", Boolean(photo?.poster));
+  clockScreen.classList.toggle("has-welcome-photo", Boolean(photo?.welcome));
+  clockScreen.classList.toggle("no-clock", !clock);
+  clockScreen.classList.toggle("is-positioned", Boolean(position));
+  clockScreen.classList.toggle("has-positioned-widget", Boolean(position || caption?.position));
+  emptySlides.hidden = Boolean(slide?.items.length);
+  sizeWidgets();
+}
+
+window.addEventListener("resize", sizeWidgets);
+document.fonts.addEventListener("loadingdone", sizeWidgets);
 
 async function refreshReview() {
   if (loadingReview) return;
@@ -164,7 +264,7 @@ async function refreshReview() {
     example.textContent = publication.title ?? "";
     example.hidden = !example.textContent.trim();
     reviewReady = true;
-    updatePhotoLayout();
+    if (slides.length) updatePhotoLayout();
   } catch {
     // Keep the last rendered announcement while its data source is unavailable.
   } finally {
@@ -173,17 +273,17 @@ async function refreshReview() {
 }
 
 function loadPhoto(index) {
-  const src = slides[index].src;
+  const src = itemOf(slides[index], "photo")?.src;
   if (src && photos[index].getAttribute("src") !== src) photos[index].src = src;
 }
 
 function showPhoto(index, restartTimer = true) {
-  photos[currentPhoto].classList.remove("is-current");
+  photos[currentPhoto]?.classList.remove("is-current");
   steps[currentPhoto].removeAttribute("aria-current");
   currentPhoto = index;
 
   loadPhoto(index);
-  photos[index].classList.add("is-current");
+  photos[index]?.classList.add("is-current");
   if (slides.length > 1) loadPhoto((index + 1) % slides.length);
   steps[currentPhoto].setAttribute("aria-current", "true");
   if (photoSteps.scrollWidth > photoSteps.clientWidth) {
@@ -191,14 +291,14 @@ function showPhoto(index, restartTimer = true) {
     photoSteps.scrollLeft = offset - (photoSteps.clientWidth - steps[index].offsetWidth) / 2;
   }
   updatePhotoLayout();
-  if (slides[index].review) refreshReview();
+  if (itemOf(slides[index], "caption")?.style?.endsWith("-review")) refreshReview();
   if (restartTimer) schedulePhoto();
 }
 
 playback.addEventListener("click", () => {
   playing = !playing;
   playback.classList.toggle("is-paused", !playing);
-  playback.title = playing ? "사진 일시 정지" : "사진 자동 재생";
+  playback.title = playing ? "슬라이드 일시 정지" : "슬라이드 자동 재생";
   playback.setAttribute("aria-label", playback.title);
   schedulePhoto();
 });
@@ -260,26 +360,33 @@ document.addEventListener("visibilitychange", () => {
 
 let loadingSlides = false;
 let lastLibrary = "";
+
+async function readSlides(path, allowStatic = false) {
+  const response = await fetch(path, {cache: "no-store"});
+  if (allowStatic && (response.status === 404 || response.status === 405 ||
+      (response.ok && response.headers.get("content-type")?.startsWith("text/html")))) return null;
+  if (!response.ok) throw new Error();
+  const list = await response.json();
+  if (!Array.isArray(list) || !list.every(slide => Array.isArray(slide?.items))) throw new Error();
+  return list;
+}
+
 async function refreshSlides() {
   if (loadingSlides) return;
   loadingSlides = true;
   try {
-    let response;
-    try {
-      response = await fetch("api/slides", { cache: "no-store" });
-      if (!response.ok) throw new Error();
-    } catch {
-      if (slides.length) return;
-      response = await fetch("slides.json");
+    let list = await readSlides("api/slides", true);
+    const canManage = list !== null;
+    if (!canManage) {
+      if (lastLibrary && !manageSlides.hidden) return;
+      list = await readSlides("slides.json");
     }
-    const list = await response.json();
-    if (!Array.isArray(list) || !list.length) return;
     const snapshot = JSON.stringify(list);
     if (snapshot !== lastLibrary) {
-      setSlides(list, slides.length ? undefined : options.get("slide"));
+      setSlides(list.filter(slide => slide.visible !== false && slide.items.length), lastLibrary ? undefined : options.get("slide"));
       lastLibrary = snapshot;
     }
-    manageSlides.hidden = !new URL(response.url).pathname.endsWith("/api/slides");
+    manageSlides.hidden = !canManage;
   } catch {
     // Keep the displayed photo during a temporary server outage.
   } finally {
@@ -291,12 +398,15 @@ updateClock();
 refreshReview();
 if (previewMode) {
   clockScreen.classList.add("is-preview");
-  window.renderClockPreview = (slide) => {
-    if (slides[0]?.id === slide.id && slides[0].src === slide.src) {
+  window.renderClockPreview = (slide, target) => {
+    if (slides[0]?.id === slide.id && itemOf(slides[0], "photo")?.src === itemOf(slide, "photo")?.src) {
       slides[0] = slide;
       updatePhotoLayout();
     } else {
       setSlides([slide], slide.id);
+    }
+    for (const widget of [captionWidget, clockWidget]) {
+      widget.classList.toggle("editing-target", widget.dataset.widget === target);
     }
   };
 } else {

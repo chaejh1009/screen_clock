@@ -30,6 +30,7 @@
   --stroke: rgb(255 237 212 / 24%);
   --gutter: clamp(1.25rem, 4vw, 4rem);
   --display-font: Jost, Pretendard, system-ui, sans-serif;
+  --font-scale: 1;
   font-family: Geist, Pretendard, system-ui, sans-serif;
   background: var(--background);
   color: var(--text);
@@ -128,7 +129,7 @@ button:focus-visible {
   --review-accent: #f4cc9f;
 }
 
-.is-welcome .landscapes::after {
+.has-welcome-photo .landscapes::after {
   background: linear-gradient(90deg, rgb(16 13 10 / 78%), rgb(16 13 10 / 55%) max(50%, 19rem), rgb(16 13 10 / 6%));
 }
 
@@ -218,18 +219,19 @@ button:focus-visible {
   gap: clamp(0.5rem, 1.5vh, 1rem);
   font-family: Pretendard, system-ui, sans-serif;
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .welcome-message p {
   color: var(--accent-soft);
-  font-size: clamp(1.125rem, 2.15vw, 2.125rem);
+  font-size: calc(clamp(1.125rem, 2.15vw, 2.125rem) * var(--font-scale));
   font-weight: 550;
 }
 
 .welcome-message h2 {
   max-width: 11em;
   margin: 0;
-  font-size: clamp(1.8rem, min(5.2vw, 9vh), 5.75rem);
+  font-size: calc(clamp(1.8rem, min(5.2vw, 9vh), 5.75rem) * var(--font-scale));
   font-weight: 650;
   line-height: 1.23;
   letter-spacing: -0.04em;
@@ -240,6 +242,8 @@ button:focus-visible {
   place-self: center;
   display: grid;
   justify-items: center;
+  min-width: 0;
+  max-width: 100%;
   gap: clamp(0.55rem, 2.15vh, 1.35rem);
   padding: 1.25rem 0;
   color: var(--accent);
@@ -249,18 +253,22 @@ button:focus-visible {
 }
 
 .clock-place {
-  max-width: min(86vw, 74rem);
-  font-size: clamp(1.55rem, min(6.8vw, 9.75vh), 6.25rem);
+  max-width: min(100%, 86vw, 74rem);
+  --heading-size: clamp(1.55rem, min(6.8vw, 9.75vh), 6.25rem);
+  font-size: calc(min(var(--heading-size), max(1rem, 220vw / var(--label-length, 1))) * var(--font-scale));
   font-weight: 550;
   line-height: 0.99;
   letter-spacing: 0.065em;
   overflow-wrap: anywhere;
-  text-transform: uppercase;
+}
+
+.clock-date, .clock-main, .clock-second {
+  font-size: calc(var(--base-size) * var(--font-scale));
 }
 
 .clock-date {
+  --base-size: clamp(1rem, 2vw, 1.8rem);
   color: var(--accent-soft);
-  font-size: clamp(1rem, 2vw, 1.8rem);
   font-weight: 500;
   letter-spacing: 0.065em;
   font-variant-numeric: tabular-nums;
@@ -275,15 +283,15 @@ button:focus-visible {
 }
 
 .clock-main {
-  font-size: clamp(4.25rem, min(16vw, 30vh), 15.25rem);
+  --base-size: clamp(4.25rem, min(16vw, 30vh), 15.25rem);
   font-weight: 550;
   letter-spacing: -0.045em;
   line-height: 0.9;
 }
 
 .clock-second {
+  --base-size: clamp(1.25rem, min(4.2vw, 8vh), 3.75rem);
   color: var(--accent-soft);
-  font-size: clamp(1.25rem, min(4.2vw, 8vh), 3.75rem);
   font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1;
@@ -295,16 +303,16 @@ button:focus-visible {
 }
 
 .is-review .clock-main {
-  font-size: clamp(3.55rem, 8.35vw, 9.75rem);
+  --base-size: clamp(3.55rem, 8.35vw, 9.75rem);
 }
 
 .is-review .clock-second {
-  font-size: clamp(1rem, 2.25vw, 2.5rem);
+  --base-size: clamp(1rem, 2.25vw, 2.5rem);
 }
 
 .is-review .clock-date,
 .is-welcome .clock-date {
-  font-size: clamp(0.875rem, 1.6vw, 1.25rem);
+  --base-size: clamp(0.875rem, 1.6vw, 1.25rem);
 }
 
 .is-welcome .clock {
@@ -314,24 +322,68 @@ button:focus-visible {
   padding: 0;
 }
 
-.is-positioned .clock {
+.caption-widget {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.is-welcome .caption-widget {
+  order: -1;
+}
+
+.is-review .caption-widget:not(.placed-widget) {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.is-review .clock:not(.placed-widget) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.no-clock.is-review .screen-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.no-clock.is-review .caption-widget:not(.placed-widget) {
+  grid-column: 1;
+  justify-self: center;
+}
+
+.screen-content .placed-widget {
   position: absolute;
   z-index: 1;
-  left: var(--clock-x);
-  top: var(--clock-y);
-  transform: translate(calc(0% - var(--clock-x)), calc(0% - var(--clock-y)));
+  left: var(--widget-x);
+  top: var(--widget-y);
+  transform: translate(calc(0% - var(--widget-x)), calc(0% - var(--widget-y)));
   place-self: start;
   width: max-content;
   max-width: 100%;
   padding: 0;
 }
 
-.is-positioned .screen-content {
+.has-positioned-widget .screen-content {
   container: clock-space / size;
 }
 
-.is-positioned.is-review .review-panel {
-  grid-column: 2;
+.caption-widget.placed-widget {
+  max-height: 100%;
+  overflow: auto;
+}
+
+.caption-widget.placed-widget .slide-caption {
+  max-height: none;
+}
+
+.is-preview .editing-target {
+  outline: 2px dashed var(--accent-soft);
+  outline-offset: 3px;
+}
+
+#empty-slides {
+  place-self: center;
+  color: var(--muted);
 }
 
 .landscape[data-poster] {
@@ -343,11 +395,11 @@ button:focus-visible {
 }
 
 .is-poster .clock-main {
-  font-size: clamp(3.75rem, min(10.5vw, 21vh), 11rem);
+  --base-size: clamp(3.75rem, min(10.5vw, 21vh), 11rem);
 }
 
 .is-poster .clock-second {
-  font-size: clamp(1.25rem, 2.8vw, 3rem);
+  --base-size: clamp(1.25rem, 2.8vw, 3rem);
 }
 
 .is-preview .toolbar, .is-preview .photo-controls {
@@ -366,14 +418,14 @@ button:focus-visible {
   border-radius: 1rem;
   background: rgb(16 14 11 / 88%);
   color: var(--muted);
-  font-size: clamp(1rem, 1.6vw, 1.1875rem);
+  font-size: calc(clamp(1rem, 1.6vw, 1.1875rem) * var(--font-scale));
   line-height: 1.45;
 }
 
 .review-panel h2 {
   margin: 0;
   color: var(--accent-soft);
-  font-size: clamp(1.25rem, 2.45vw, 2.35rem);
+  font-size: calc(clamp(1.25rem, 2.45vw, 2.35rem) * var(--font-scale));
   font-weight: 650;
   letter-spacing: -0.035em;
   line-height: 1.25;
@@ -420,7 +472,7 @@ button:focus-visible {
 
 .review-title-label {
   margin-bottom: 0.22rem;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--font-scale));
 }
 
 .review-title-text {
@@ -443,27 +495,27 @@ button:focus-visible {
 .photo-bar {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
+  min-height: 2.875rem;
   gap: 0.85rem 1rem;
 }
 
-.is-review .photo-bar,
-.has-caption .photo-bar,
-.is-poster .photo-bar,
-.is-uploaded .photo-bar,
-.is-welcome .photo-bar {
-  justify-content: flex-end;
+.photo-bar .location-caption {
+  margin-inline-end: auto;
+}
+
+.photo-bar .caption-widget:not(.location-caption) {
+  flex: 1 0 100%;
 }
 
 .slide-caption {
-  flex: 1 0 100%;
   min-width: 0;
   max-height: 28svh;
   overflow: auto;
   white-space: pre-line;
   overflow-wrap: anywhere;
-  font-size: clamp(1.125rem, 2.4vw, 2.6rem);
+  font-size: calc(clamp(1.125rem, 2.4vw, 2.6rem) * var(--font-scale));
   font-weight: 600;
   line-height: 1.35;
   text-shadow: 0 2px 8px #101313, 0 0 2px #101313;
@@ -475,10 +527,11 @@ button:focus-visible {
   padding-left: 0.9rem;
   border-left: 2px solid var(--accent);
   text-shadow: 0 1px 12px rgb(1 9 13 / 75%);
+  overflow-wrap: anywhere;
 }
 
 .photo-name {
-  font-size: clamp(1.125rem, 1.9vw, 1.55rem);
+  font-size: calc(clamp(1.125rem, 1.9vw, 1.55rem) * var(--font-scale));
   font-weight: 650;
   letter-spacing: -0.035em;
   line-height: 1.25;
@@ -486,8 +539,9 @@ button:focus-visible {
 
 .photo-region {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--font-scale));
   line-height: 1.5;
+  white-space: pre-line;
 }
 
 .photo-controls {
@@ -578,7 +632,7 @@ button:focus-visible {
   }
 
   .clock-main {
-    font-size: clamp(3.75rem, 18vw, 5.25rem);
+    --base-size: clamp(3.75rem, 18vw, 5.25rem);
   }
 }
 
@@ -588,8 +642,9 @@ button:focus-visible {
     gap: 0.75rem;
   }
 
-  .is-positioned.is-review .review-panel {
+  .is-review .caption-widget:not(.placed-widget) {
     grid-column: 1;
+    grid-row: auto;
   }
 }
 
@@ -613,7 +668,7 @@ button:focus-visible {
     object-position: 88% 50%;
   }
 
-  .is-welcome .landscapes::after {
+  .has-welcome-photo .landscapes::after {
     background: linear-gradient(to bottom, transparent calc(var(--welcome-photo-height) / 2), var(--background) var(--welcome-photo-height));
   }
 
@@ -629,15 +684,19 @@ button:focus-visible {
   }
 
   .is-positioned .clock-main {
-    font-size: min(16vw, 60cqh);
+    --base-size: min(16vw, 60cqh);
   }
 
-  .is-positioned .clock-second, .is-positioned .clock-place {
-    font-size: min(4.2vw, 16cqh);
+  .is-positioned .clock-second {
+    --base-size: min(4.2vw, 16cqh);
+  }
+
+  .is-positioned .clock-place {
+    --heading-size: min(4.2vw, 16cqh);
   }
 
   .is-positioned .clock-date {
-    font-size: min(1rem, 13cqh);
+    --base-size: min(1rem, 13cqh);
   }
 }
 

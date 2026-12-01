@@ -10,13 +10,10 @@
 </head>
 <body>
   <main class="screen" aria-label="풍경 시계">
-    <div class="landscapes" aria-hidden="true">
-      <img class="landscape is-current" src="photos/moraine-lake.webp" alt="" fetchpriority="high"
-           data-id="moraine-lake">
-    </div>
+    <div class="landscapes" aria-hidden="true"></div>
 
     <header class="toolbar">
-      <a id="manage-slides" class="toolbar-button" href="manage.html" hidden>사진 관리</a>
+      <a id="manage-slides" class="toolbar-button" href="manage.html" hidden>슬라이드 관리</a>
       <button id="fullscreen" class="toolbar-button" type="button" hidden>
         <span class="fullscreen-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span id="fullscreen-label">전체 화면</span>
@@ -26,13 +23,8 @@
     </header>
 
     <div class="screen-content">
-      <section class="welcome-message" aria-labelledby="welcome-heading" hidden>
-        <p>반갑습니다.</p>
-        <h2 id="welcome-heading">AI 오케스트레이션 5기 여러분을 환영합니다!</h2>
-      </section>
-
-      <section class="clock" aria-label="현재 시각">
-        <p id="clock-place" class="clock-place">Moraine Lake</p>
+      <section class="clock" data-widget="clock" aria-label="현재 시각" hidden>
+        <p id="clock-place" class="clock-place" hidden></p>
         <time id="clock-time" class="clock-time">
           <span id="hour-minute" class="clock-main">--:--</span><span class="visually-hidden">:</span><span id="second" class="clock-second">--</span>
         </time>
@@ -40,33 +32,40 @@
         <noscript><p>시각을 표시하려면 JavaScript를 켜 주세요.</p></noscript>
       </section>
 
-      <section id="project-review" class="review-panel" aria-labelledby="project-review-heading" hidden>
-        <h2 id="project-review-heading"></h2>
-        <p id="project-review-intro"></p>
-        <ul id="project-review-checklist" class="review-checklist"></ul>
-      </section>
-
-      <section id="blog-review" class="review-panel" aria-labelledby="blog-review-heading" hidden>
-        <h2 id="blog-review-heading"></h2>
-        <div class="review-post-title">
-          <p id="review-title-label" class="review-title-label"></p>
-          <p id="review-title-example" class="review-title-text" hidden></p>
-          <p id="review-title-note"></p>
+      <div id="caption-widget" class="caption-widget" data-widget="caption" hidden>
+        <div id="photo-location" class="location" hidden>
+          <p id="photo-name" class="photo-name"></p>
+          <p id="photo-region" class="photo-region"></p>
         </div>
-        <dl id="review-publish-rules" class="review-publish-rules"></dl>
-      </section>
+        <section class="welcome-message" aria-labelledby="welcome-heading" hidden>
+          <p id="welcome-intro"></p>
+          <h2 id="welcome-heading"></h2>
+        </section>
+        <section id="project-review" class="review-panel" aria-labelledby="project-review-heading" hidden>
+          <h2 id="project-review-heading"></h2>
+          <p id="project-review-intro"></p>
+          <ul id="project-review-checklist" class="review-checklist"></ul>
+        </section>
+
+        <section id="blog-review" class="review-panel" aria-labelledby="blog-review-heading" hidden>
+          <h2 id="blog-review-heading"></h2>
+          <div class="review-post-title">
+            <p id="review-title-label" class="review-title-label"></p>
+            <p id="review-title-example" class="review-title-text" hidden></p>
+            <p id="review-title-note"></p>
+          </div>
+          <dl id="review-publish-rules" class="review-publish-rules"></dl>
+        </section>
+        <p id="slide-caption" class="slide-caption" hidden></p>
+      </div>
+      <p id="empty-slides" hidden>재생할 슬라이드가 없습니다.</p>
     </div>
 
     <footer class="photo-bar">
-      <p id="slide-caption" class="slide-caption" hidden></p>
       <p id="photo-description" class="visually-hidden"></p>
-      <div id="photo-location" class="location">
-        <p id="photo-name" class="photo-name">모레인 호수</p>
-        <p id="photo-region" class="photo-region">캐나다 · 밴프 국립공원</p>
-      </div>
-      <div id="photo-controls" class="photo-controls" role="group" aria-label="배경 사진" hidden>
-        <div id="photo-steps" class="photo-steps" role="group" aria-label="사진 선택"></div>
-        <button id="playback" class="playback" type="button" aria-label="사진 일시 정지" title="사진 일시 정지">
+      <div id="photo-controls" class="photo-controls" role="group" aria-label="슬라이드 재생" hidden>
+        <div id="photo-steps" class="photo-steps" role="group" aria-label="슬라이드 선택"></div>
+        <button id="playback" class="playback" type="button" aria-label="슬라이드 일시 정지" title="슬라이드 일시 정지">
           <span class="playback-icon" aria-hidden="true"></span>
         </button>
       </div>

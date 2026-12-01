@@ -1,90 +1,218 @@
 [
   {
     "id": "moraine-lake",
-    "src": "photos/moraine-lake.webp",
     "name": "모레인 호수",
-    "place": "Moraine Lake",
-    "region": "캐나다 · 밴프 국립공원",
-    "tone": "twilight"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/moraine-lake.webp",
+        "tone": "twilight"
+      },
+      {
+        "type": "caption",
+        "style": "location",
+        "text": "모레인 호수\n캐나다 · 밴프 국립공원"
+      },
+      {
+        "type": "clock",
+        "place": "Moraine Lake"
+      }
+    ]
   },
   {
     "id": "cabo-da-roca",
-    "src": "photos/cabo-da-roca.webp",
     "name": "로카곶",
-    "place": "Cabo da Roca",
-    "region": "포르투갈",
-    "tone": "daylight",
-    "focus": "64% 50%"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/cabo-da-roca.webp",
+        "tone": "daylight",
+        "focus": "64% 50%"
+      },
+      {
+        "type": "caption",
+        "style": "location",
+        "text": "로카곶\n포르투갈"
+      },
+      {
+        "type": "clock",
+        "place": "Cabo da Roca"
+      }
+    ]
   },
   {
     "id": "sossusvlei",
-    "src": "photos/sossusvlei.webp",
     "name": "소수스블레이",
-    "place": "Sossusvlei",
-    "region": "나미비아",
-    "tone": "daylight"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/sossusvlei.webp",
+        "tone": "daylight"
+      },
+      {
+        "type": "caption",
+        "style": "location",
+        "text": "소수스블레이\n나미비아"
+      },
+      {
+        "type": "clock",
+        "place": "Sossusvlei"
+      }
+    ]
   },
   {
     "id": "memoir-notebook",
-    "src": "photos/memoir-notebook.webp",
     "name": "프로젝트 회고 작성 안내",
-    "review": "project-review"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/memoir-notebook.webp"
+      },
+      {
+        "type": "caption",
+        "style": "project-review",
+        "text": ""
+      },
+      {
+        "type": "clock"
+      }
+    ]
   },
   {
     "id": "zurich",
-    "src": "photos/zurich.webp",
     "name": "취리히호의 아침",
-    "place": "Lake Zurich",
-    "region": "스위스",
-    "tone": "daylight"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/zurich.webp",
+        "tone": "daylight"
+      },
+      {
+        "type": "caption",
+        "style": "location",
+        "text": "취리히호의 아침\n스위스"
+      },
+      {
+        "type": "clock",
+        "place": "Lake Zurich"
+      }
+    ]
   },
   {
     "id": "jeju",
-    "src": "photos/jeju.webp",
     "name": "성산의 해안",
-    "place": "Jeju Seongsan",
-    "region": "대한민국 · 제주",
-    "tone": "daylight"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/jeju.webp",
+        "tone": "daylight"
+      },
+      {
+        "type": "caption",
+        "style": "location",
+        "text": "성산의 해안\n대한민국 · 제주"
+      },
+      {
+        "type": "clock",
+        "place": "Jeju Seongsan"
+      }
+    ]
   },
   {
     "id": "cohort-welcome",
-    "src": "photos/cohort-welcome.webp",
     "name": "AI 오케스트레이션 5기 환영",
-    "welcome": true,
-    "focus": "76% 50%"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/cohort-welcome.webp",
+        "focus": "76% 50%",
+        "welcome": true
+      },
+      {
+        "type": "caption",
+        "style": "welcome",
+        "text": "반갑습니다.\nAI 오케스트레이션 5기 여러분을 환영합니다!"
+      },
+      {
+        "type": "clock"
+      }
+    ]
   },
   {
     "id": "campus-hours-dec-11",
-    "src": "photos/campus-hours-dec-11.png",
     "name": "캠퍼스 운영시간 변경 안내",
-    "region": "12월 11일 (금요일) · 08:30–18:00",
-    "poster": true,
-    "defaultClock": {
-      "x": 100,
-      "y": 100
-    },
-    "description": "12월 11일 금요일 캠퍼스 운영시간은 08시 30분부터 18시까지입니다. 이날은 방과 후 학습 및 프로젝트를 캠퍼스 안에서 진행하기 어렵습니다. 일정에 참고해 주세요."
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/campus-hours-dec-11.png",
+        "poster": true,
+        "description": "12월 11일 금요일 캠퍼스 운영시간은 08시 30분부터 18시까지입니다. 이날은 방과 후 학습 및 프로젝트를 캠퍼스 안에서 진행하기 어렵습니다. 일정에 참고해 주세요."
+      },
+      {
+        "type": "clock",
+        "defaultPosition": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ]
   },
   {
     "id": "kirkjufell-aurora",
-    "src": "photos/kirkjufell-aurora.webp",
     "name": "키르큐펠의 오로라",
-    "place": "Kirkjufell",
-    "region": "아이슬란드",
-    "tone": "twilight"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/kirkjufell-aurora.webp",
+        "tone": "twilight"
+      },
+      {
+        "type": "caption",
+        "style": "location",
+        "text": "키르큐펠의 오로라\n아이슬란드"
+      },
+      {
+        "type": "clock",
+        "place": "Kirkjufell"
+      }
+    ]
   },
   {
     "id": "redwoods",
-    "src": "photos/redwoods.webp",
     "name": "레드우드 숲",
-    "place": "Redwood Forest",
-    "region": "미국 · 캘리포니아",
-    "tone": "twilight"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/redwoods.webp",
+        "tone": "twilight"
+      },
+      {
+        "type": "caption",
+        "style": "location",
+        "text": "레드우드 숲\n미국 · 캘리포니아"
+      },
+      {
+        "type": "clock",
+        "place": "Redwood Forest"
+      }
+    ]
   },
   {
     "id": "review-workspace",
-    "src": "photos/review-workspace.webp",
     "name": "블로그 회고 발행 안내",
-    "review": "blog-review"
+    "items": [
+      {
+        "type": "photo",
+        "src": "photos/review-workspace.webp"
+      },
+      {
+        "type": "caption",
+        "style": "blog-review",
+        "text": ""
+      },
+      {
+        "type": "clock"
+      }
+    ]
   }
 ]
