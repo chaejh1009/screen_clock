@@ -36,6 +36,7 @@ function updateClock() {
 
 const photos = Array.from(document.querySelectorAll(".landscape"));
 const clockScreen = document.querySelector(".screen");
+const welcomeMessage = document.querySelector(".welcome-message");
 const reviewPanels = document.querySelectorAll(".review-panel");
 const photoLocation = document.querySelector("#photo-location");
 const photoName = document.querySelector("#photo-name");
@@ -69,12 +70,15 @@ function schedulePhoto() {
 
 function updatePhotoLayout() {
   const photo = photos[currentPhoto];
+  const isWelcome = photo.hasAttribute("data-welcome");
   const selectedReview = reviewReady ? photo.dataset.review : undefined;
+  welcomeMessage.hidden = !isWelcome;
+  clockScreen.classList.toggle("is-welcome", isWelcome);
   clockScreen.classList.toggle("is-review", Boolean(selectedReview));
   clockScreen.dataset.tone = photo.dataset.tone ?? "";
   clockPlace.textContent = photo.dataset.place ?? "";
   clockPlace.hidden = !photo.dataset.place;
-  photoLocation.hidden = Boolean(photo.dataset.review);
+  photoLocation.hidden = isWelcome || Boolean(photo.dataset.review);
   for (const panel of reviewPanels) {
     panel.hidden = panel.id !== selectedReview;
   }

@@ -1,6 +1,6 @@
 # 풍경 시계
 
-사진 위에 24시간제 현재 시각과 날짜, 촬영지를 표시합니다. 시간과 영문 지역명에는 주황색 Jost 글꼴을 사용합니다. 풍경 일곱 장 사이에 훈련생을 위한 블로그 회고 안내 두 장이 20초 간격으로 나타나며, 안내 중에도 현재 시각을 볼 수 있습니다. [Jost 글꼴](https://github.com/indestructible-type/Jost)
+사진 위에 24시간제 현재 시각과 날짜, 촬영지를 표시합니다. 시간과 영문 지역명에는 주황색 Jost 글꼴을 사용합니다. 풍경 일곱 장과 블로그 회고 안내 두 장, AI 오케스트레이션 5기 환영 사진 한 장을 20초 간격으로 순환합니다. 환영 문구는 3분 20초마다 한 번 나타나며, 그동안에도 현재 시각을 볼 수 있습니다. [Jost 글꼴](https://github.com/indestructible-type/Jost)
 
 ## 라즈베리파이에서 실행
 
@@ -54,4 +54,8 @@ python3 -m http.server 8000 --directory public
 - 레드우드 숲 · [Zetong Li](https://unsplash.com/photos/iFTqbA-TGhs)
 - 블로그 회고 작업 책상 · [Yen Vu](https://unsplash.com/photos/WroKnBdKWSI)
 
-사진은 [Unsplash 라이선스](https://unsplash.com/license)를 따릅니다. 글꼴 라이선스는 `public/fonts/`에 있습니다.
+위 풍경과 회고 안내 사진은 [Unsplash 라이선스](https://unsplash.com/license)를 따릅니다. 글꼴 라이선스는 `public/fonts/`에 있습니다.
+
+5기 환영 사진은 내장 ImageGen으로 만든 AI 오케스트레이션 실습 장면입니다. [실습 사진](public/photos/cohort-welcome.webp)
+
+> 참조 사진의 넓은 구도와 따뜻한 창빛을 살린 16:9 AI 오케스트레이션 실습 현장 사진. 왼쪽 45%는 환영 문구를 올릴 차분한 그늘진 벽면으로 비워 둔다. 오른쪽 아래에는 두 성인 수강생이 노트북으로 실습하며 대형 모니터의 실행 결과를 함께 짚어 보는 모습을 담는다. 오른쪽 위를 채우는 모니터에는 ‘Orchestrator’가 ‘Research Agent’, ‘Code Agent’, ‘Review Agent’에 작업을 나누고 세 경로가 다시 ‘Result’로 모이는 흐름도를 큼직하게 표시한다. 짙은 남색 화면에 청록과 호박색 연결선, 또렷한 영문 라벨 다섯 개만 사용한다. 모니터와 흐름도가 잘 보이는 생생한 교육 현장 사진.
