@@ -1,0 +1,206 @@
+.editor-page {
+  min-height: 100svh;
+  background: #171a19;
+}
+
+.editor {
+  width: min(90rem, 100%);
+  margin: auto;
+  padding: clamp(1.25rem, 4vw, 4rem);
+}
+
+.editor-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--stroke);
+  margin-bottom: 2rem;
+}
+
+.editor-header a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.editor h1 {
+  margin: 0.6rem 0 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  letter-spacing: -0.05em;
+}
+
+.editor h2 {
+  font-size: 1rem;
+  margin: 0 0 0.9rem;
+}
+
+#editor-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(16rem, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+}
+
+.preview-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #101313;
+  box-shadow: 0 0 0 1px var(--stroke);
+}
+
+.preview-frame iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.position-surface, .empty-preview {
+  position: absolute;
+  inset: 0;
+}
+
+.position-surface {
+  cursor: grab;
+  touch-action: none;
+}
+
+.position-surface:active {
+  cursor: grabbing;
+}
+
+.empty-preview {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--stroke);
+  border-radius: inherit;
+  background: #202321;
+  color: var(--accent-soft);
+  cursor: pointer;
+}
+
+.preview-hint, .settings-pane small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.preview-hint {
+  margin: 0.85rem 0;
+  line-height: 1.55;
+}
+
+.settings-pane, .file-field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.settings-pane {
+  padding: 1.35rem;
+  border: 1px solid var(--stroke);
+  border-radius: 0.75rem;
+  background: #202321;
+}
+
+.settings-pane > label:not(:first-child), .file-field, .settings-pane fieldset {
+  margin-top: 0.9rem;
+}
+
+.settings-pane label, .settings-pane legend {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.settings-pane select, .settings-pane textarea, .settings-pane input[type="file"] {
+  min-width: 0;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--stroke);
+  border-radius: 0.45rem;
+  background: #151817;
+  color: var(--text);
+  font: inherit;
+}
+
+.settings-pane textarea {
+  resize: vertical;
+}
+
+.settings-pane fieldset {
+  min-width: 0;
+  padding: 0.8rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--stroke);
+}
+
+.settings-pane legend {
+  padding: 0 0.6rem 0 0;
+}
+
+.axis {
+  display: grid;
+  grid-template-columns: auto 1fr 3.5em;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.45rem 0;
+}
+
+.axis input {
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.axis output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reset-position {
+  padding: 0.45rem 0;
+  background: transparent;
+  color: var(--accent-soft);
+}
+
+.save-button {
+  min-height: 2.9rem;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: #19120b;
+  font-weight: 700;
+}
+
+.save-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.editor-status:not(:empty) {
+  padding-top: 0.35rem;
+  line-height: 1.45;
+}
+
+.editor-status[data-error="true"] {
+  color: #ffb5a2;
+}
+
+.editor :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 48rem) {
+  #editor-form {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+  .editor-header {
+    margin-bottom: 1.4rem;
+  }
+}

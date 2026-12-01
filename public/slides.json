@@ -1,0 +1,90 @@
+[
+  {
+    "id": "moraine-lake",
+    "src": "photos/moraine-lake.webp",
+    "name": "모레인 호수",
+    "place": "Moraine Lake",
+    "region": "캐나다 · 밴프 국립공원",
+    "tone": "twilight"
+  },
+  {
+    "id": "cabo-da-roca",
+    "src": "photos/cabo-da-roca.webp",
+    "name": "로카곶",
+    "place": "Cabo da Roca",
+    "region": "포르투갈",
+    "tone": "daylight",
+    "focus": "64% 50%"
+  },
+  {
+    "id": "sossusvlei",
+    "src": "photos/sossusvlei.webp",
+    "name": "소수스블레이",
+    "place": "Sossusvlei",
+    "region": "나미비아",
+    "tone": "daylight"
+  },
+  {
+    "id": "memoir-notebook",
+    "src": "photos/memoir-notebook.webp",
+    "name": "프로젝트 회고 작성 안내",
+    "review": "project-review"
+  },
+  {
+    "id": "zurich",
+    "src": "photos/zurich.webp",
+    "name": "취리히호의 아침",
+    "place": "Lake Zurich",
+    "region": "스위스",
+    "tone": "daylight"
+  },
+  {
+    "id": "jeju",
+    "src": "photos/jeju.webp",
+    "name": "성산의 해안",
+    "place": "Jeju Seongsan",
+    "region": "대한민국 · 제주",
+    "tone": "daylight"
+  },
+  {
+    "id": "cohort-welcome",
+    "src": "photos/cohort-welcome.webp",
+    "name": "AI 오케스트레이션 5기 환영",
+    "welcome": true,
+    "focus": "76% 50%"
+  },
+  {
+    "id": "campus-hours-dec-11",
+    "src": "photos/campus-hours-dec-11.png",
+    "name": "캠퍼스 운영시간 변경 안내",
+    "region": "12월 11일 (금요일) · 08:30–18:00",
+    "poster": true,
+    "defaultClock": {
+      "x": 100,
+      "y": 100
+    },
+    "description": "12월 11일 금요일 캠퍼스 운영시간은 08시 30분부터 18시까지입니다. 이날은 방과 후 학습 및 프로젝트를 캠퍼스 안에서 진행하기 어렵습니다. 일정에 참고해 주세요."
+  },
+  {
+    "id": "kirkjufell-aurora",
+    "src": "photos/kirkjufell-aurora.webp",
+    "name": "키르큐펠의 오로라",
+    "place": "Kirkjufell",
+    "region": "아이슬란드",
+    "tone": "twilight"
+  },
+  {
+    "id": "redwoods",
+    "src": "photos/redwoods.webp",
+    "name": "레드우드 숲",
+    "place": "Redwood Forest",
+    "region": "미국 · 캘리포니아",
+    "tone": "twilight"
+  },
+  {
+    "id": "review-workspace",
+    "src": "photos/review-workspace.webp",
+    "name": "블로그 회고 발행 안내",
+    "review": "blog-review"
+  }
+]

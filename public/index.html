@@ -12,28 +12,11 @@
   <main class="screen" aria-label="풍경 시계">
     <div class="landscapes" aria-hidden="true">
       <img class="landscape is-current" src="photos/moraine-lake.webp" alt="" fetchpriority="high"
-           data-place="Moraine Lake" data-name="모레인 호수" data-region="캐나다 · 밴프 국립공원" data-tone="twilight">
-      <img class="landscape" src="photos/cabo-da-roca.webp" alt="" decoding="async"
-           data-place="Cabo da Roca" data-name="로카곶" data-region="포르투갈" data-tone="daylight" style="--focus: 64% 50%">
-      <img class="landscape" src="photos/sossusvlei.webp" alt="" decoding="async"
-           data-place="Sossusvlei" data-name="소수스블레이" data-region="나미비아" data-tone="daylight">
-      <img class="landscape" src="photos/memoir-notebook.webp" alt="" decoding="async"
-           data-name="프로젝트 회고 작성 안내" data-review="project-review">
-      <img class="landscape" src="photos/zurich.webp" alt="" decoding="async"
-           data-place="Lake Zurich" data-name="취리히호의 아침" data-region="스위스" data-tone="daylight">
-      <img class="landscape" src="photos/jeju.webp" alt="" decoding="async"
-           data-place="Jeju Seongsan" data-name="성산의 해안" data-region="대한민국 · 제주" data-tone="daylight">
-      <img class="landscape" src="photos/cohort-welcome.webp" alt="" decoding="async"
-           data-name="AI 오케스트레이션 5기 환영" data-welcome style="--focus: 76% 50%">
-      <img class="landscape" src="photos/kirkjufell-aurora.webp" alt="" decoding="async"
-           data-place="Kirkjufell" data-name="키르큐펠의 오로라" data-region="아이슬란드" data-tone="twilight">
-      <img class="landscape" src="photos/redwoods.webp" alt="" decoding="async"
-           data-place="Redwood Forest" data-name="레드우드 숲" data-region="미국 · 캘리포니아" data-tone="twilight">
-      <img class="landscape" src="photos/review-workspace.webp" alt="" decoding="async"
-           data-name="블로그 회고 발행 안내" data-review="blog-review">
+           data-id="moraine-lake">
     </div>
 
     <header class="toolbar">
+      <a id="manage-slides" class="toolbar-button" href="manage.html" hidden>사진 관리</a>
       <button id="fullscreen" class="toolbar-button" type="button" hidden>
         <span class="fullscreen-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span id="fullscreen-label">전체 화면</span>
@@ -75,6 +58,8 @@
     </div>
 
     <footer class="photo-bar">
+      <p id="slide-caption" class="slide-caption" hidden></p>
+      <p id="photo-description" class="visually-hidden"></p>
       <div id="photo-location" class="location">
         <p id="photo-name" class="photo-name">모레인 호수</p>
         <p id="photo-region" class="photo-region">캐나다 · 밴프 국립공원</p>

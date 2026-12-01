@@ -136,6 +136,7 @@ button:focus-visible {
   position: relative;
   display: flex;
   justify-content: flex-end;
+  gap: 0.5rem;
   min-height: 2.75rem;
 }
 
@@ -150,6 +151,8 @@ button:focus-visible {
   background: var(--glass);
   font-size: 0.875rem;
   font-weight: 500;
+  color: inherit;
+  text-decoration: none;
 }
 
 .fullscreen-icon {
@@ -190,6 +193,7 @@ button:focus-visible {
 }
 
 .screen-content {
+  position: relative;
   display: grid;
   min-width: 0;
 }
@@ -310,6 +314,46 @@ button:focus-visible {
   padding: 0;
 }
 
+.is-positioned .clock {
+  position: absolute;
+  z-index: 1;
+  left: var(--clock-x);
+  top: var(--clock-y);
+  transform: translate(calc(0% - var(--clock-x)), calc(0% - var(--clock-y)));
+  place-self: start;
+  width: max-content;
+  max-width: 100%;
+  padding: 0;
+}
+
+.is-positioned .screen-content {
+  container: clock-space / size;
+}
+
+.is-positioned.is-review .review-panel {
+  grid-column: 2;
+}
+
+.landscape[data-poster] {
+  object-fit: contain;
+}
+
+.is-poster .landscapes::after {
+  background: none;
+}
+
+.is-poster .clock-main {
+  font-size: clamp(3.75rem, min(10.5vw, 21vh), 11rem);
+}
+
+.is-poster .clock-second {
+  font-size: clamp(1.25rem, 2.8vw, 3rem);
+}
+
+.is-preview .toolbar, .is-preview .photo-controls {
+  visibility: hidden;
+}
+
 .review-panel {
   display: grid;
   justify-self: center;
@@ -405,8 +449,24 @@ button:focus-visible {
 }
 
 .is-review .photo-bar,
+.has-caption .photo-bar,
+.is-poster .photo-bar,
+.is-uploaded .photo-bar,
 .is-welcome .photo-bar {
   justify-content: flex-end;
+}
+
+.slide-caption {
+  flex: 1 0 100%;
+  min-width: 0;
+  max-height: 28svh;
+  overflow: auto;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.125rem, 2.4vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow: 0 2px 8px #101313, 0 0 2px #101313;
 }
 
 .location {
@@ -434,7 +494,8 @@ button:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  max-width: 100%;
+  max-width: min(100%, 32rem);
+  min-width: 0;
   padding-inline: 0.35rem 0.25rem;
   border: 1px solid var(--stroke);
   border-radius: 2rem;
@@ -442,8 +503,11 @@ button:focus-visible {
 }
 
 .photo-steps {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .photo-step, .playback {
@@ -456,6 +520,7 @@ button:focus-visible {
 
 .photo-step {
   width: clamp(1.5rem, 3.2vw, 2rem);
+  flex: none;
 }
 
 .photo-step::before {
@@ -522,10 +587,14 @@ button:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
+
+  .is-positioned.is-review .review-panel {
+    grid-column: 1;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 26rem) {
-  .screen.is-welcome {
+  .screen.is-welcome, .screen.is-positioned {
     padding-block: max(0.25rem, env(safe-area-inset-top)) max(0.25rem, env(safe-area-inset-bottom));
   }
 
@@ -551,6 +620,24 @@ button:focus-visible {
   .is-welcome .screen-content {
     align-content: end;
     padding-bottom: min(6vh, 3rem);
+  }
+}
+
+@container clock-space (max-height: 12rem) {
+  .is-positioned .clock {
+    gap: 0.25rem;
+  }
+
+  .is-positioned .clock-main {
+    font-size: min(16vw, 60cqh);
+  }
+
+  .is-positioned .clock-second, .is-positioned .clock-place {
+    font-size: min(4.2vw, 16cqh);
+  }
+
+  .is-positioned .clock-date {
+    font-size: min(1rem, 13cqh);
   }
 }
 
