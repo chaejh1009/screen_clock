@@ -11,6 +11,7 @@ from uuid import uuid4
 
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_NAME_LENGTH = 120
 MAX_CAPTION_LENGTH = 240
 MIN_SIZE_PERCENT = 50
 MAX_SIZE_PERCENT = 200
@@ -88,7 +89,7 @@ def read_upload(content_type, body):
         media_type = "image/webp"
     else:
         raise SlideInputError("열 수 있는 JPG, PNG, WebP 사진을 선택해 주세요.")
-    name = Path((photo.get_filename() or "").replace("\\", "/")).stem.strip()[:120] or "업로드한 사진"
+    name = Path((photo.get_filename() or "").replace("\\", "/")).stem.strip()[:MAX_NAME_LENGTH] or "업로드한 사진"
     return json.loads(fields["settings"].get_payload(decode=True)), (name, media_type, data)
 
 
@@ -199,8 +200,11 @@ class SlideStore:
 
             # A NULL position remembers a deleted ID across restarts and retried uploads.
             db.execute("""CREATE TABLE IF NOT EXISTS playlist (
-                id TEXT PRIMARY KEY, position INTEGER, visible INTEGER NOT NULL DEFAULT 1 CHECK(visible IN (0, 1))
+                id TEXT PRIMARY KEY, position INTEGER, visible INTEGER NOT NULL DEFAULT 1 CHECK(visible IN (0, 1)),
+                display_name TEXT
             )""")
+            if "display_name" not in {row[1] for row in db.execute("PRAGMA table_info(playlist)")}:
+                db.execute("ALTER TABLE playlist ADD COLUMN display_name TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS playlist_position ON playlist(position)")
             custom = db.execute("SELECT id FROM slides WHERE name IS NOT NULL ORDER BY rowid").fetchall()
             db.executemany("""
@@ -210,18 +214,18 @@ class SlideStore:
 
     def _list_slides(self, db, include_hidden):
         rows = db.execute("""
-            SELECT p.id, s.name, s.items, p.visible
+            SELECT p.id, s.name, s.items, p.visible, p.display_name
             FROM playlist AS p LEFT JOIN slides AS s ON s.id = p.id
             WHERE p.position IS NOT NULL AND (p.visible = 1 OR ?) ORDER BY p.position, p.id
         """, (include_hidden,))
         result = []
-        for key, name, items, visible in rows:
+        for key, name, items, visible, display_name in rows:
             builtin = self.builtins.get(key)
             if name is None and builtin is None:
                 continue
             title = name if name is not None else builtin["name"]
             contents = json.loads(items) if items is not None else builtin["items"]
-            result.append(public_slide(key, title, contents, name is not None, visible))
+            result.append(public_slide(key, display_name or title, contents, name is not None, visible))
         return result
 
     def list_slides(self, *, include_hidden=False):
@@ -262,6 +266,10 @@ class SlideStore:
     def save(self, key, settings, upload=None):
         if not isinstance(settings, dict):
             raise SlideInputError("표시할 항목 목록을 확인해 주세요.")
+        requested_name = settings.get("name", "")
+        if not isinstance(requested_name, str) or len(requested_name) > MAX_NAME_LENGTH:
+            raise SlideInputError(f"슬라이드 이름은 {MAX_NAME_LENGTH}자까지 입력할 수 있습니다.")
+        requested_name = " ".join(requested_name.splitlines()).strip() or None
         creating = key is None
         if creating:
             key = settings.get("uploadId", uuid4().hex)
@@ -277,10 +285,11 @@ class SlideStore:
         fingerprint = sha256(fingerprint.encode()).hexdigest()
         with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            entry = db.execute("SELECT position, visible FROM playlist WHERE id=?", (key,)).fetchone()
+            entry = db.execute("SELECT position, visible, display_name FROM playlist WHERE id=?", (key,)).fetchone()
             if (entry and entry[0] is None) or (not creating and not entry):
                 raise KeyError(key)
             visible = bool(entry[1]) if entry else settings.get("visible", True)
+            display_name = entry[2] if entry else None
             row = db.execute("SELECT name, items, creation_hash FROM slides WHERE id=?", (key,)).fetchone()
             if creating and row:
                 same = row[2] == fingerprint
@@ -289,10 +298,17 @@ class SlideStore:
                                       (key, upload[0], upload[2])).fetchone() is not None
                 if not same:
                     raise SlideInputError("다른 슬라이드와 겹쳤습니다. 새 슬라이드를 다시 선택해 주세요.")
-                return public_slide(key, row[0], json.loads(row[1]), True, visible)
+                return public_slide(key, display_name or row[0], json.loads(row[1]), True, visible)
             if not creating and not (builtin or row):
                 raise KeyError(key)
             previous = json.loads(row[1]) if row else defaults
+            name = builtin["name"] if builtin else (row[0] if row else None)
+            if "name" in settings:
+                display_name = requested_name
+                if not creating:
+                    db.execute("UPDATE playlist SET display_name=? WHERE id=?", (display_name, key))
+                    if settings.keys() == {"name"} and upload is None:
+                        return public_slide(key, display_name or name, previous, not builtin, visible)
             if "items" in settings:
                 raw = settings["items"]
             else:
@@ -311,16 +327,14 @@ class SlideStore:
             if creating and not items:
                 raise SlideInputError("새 슬라이드에 표시할 항목을 추가해 주세요.")
             parts = indexed(items)
-            name = row[0] if row else None
-            if builtin:
-                name = builtin["name"]
             if not name:
                 first_line = parts.get("caption", {}).get("text", "").partition("\n")[0]
                 heading = parts.get("clock", {}).get("label", "")
                 name = upload[0] if upload else (first_line or heading or "시계")[:48]
             if creating:
-                db.execute("""INSERT INTO playlist (id, position, visible)
-                              SELECT ?, COALESCE(MAX(position), -1) + 1, ? FROM playlist""", (key, visible))
+                db.execute("""INSERT INTO playlist (id, position, visible, display_name)
+                              SELECT ?, COALESCE(MAX(position), -1) + 1, ?, ? FROM playlist""",
+                           (key, visible, display_name))
             db.execute("""
                 INSERT INTO slides (id, name, caption, items, creation_hash) VALUES (?, ?, '', ?, ?)
                 ON CONFLICT(id) DO UPDATE SET items=excluded.items, caption='', x=NULL, y=NULL
@@ -329,7 +343,7 @@ class SlideStore:
                 db.execute("UPDATE slides SET media_type=?, photo=? WHERE id=?", (upload[1], upload[2], key))
             elif not parts.get("photo", {}).get("src", "").startswith("/api/slides/"):
                 db.execute("UPDATE slides SET media_type=NULL, photo=NULL WHERE id=? AND photo IS NOT NULL", (key,))
-        return public_slide(key, name, items, not builtin, visible)
+        return public_slide(key, display_name or name, items, not builtin, visible)
 
     def add(self, upload):
         key, name, mime, data, caption, x, y = upload

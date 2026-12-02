@@ -6,6 +6,7 @@ const newSlide = document.querySelector("#new-slide");
 const draftVisible = document.querySelector("#draft-visible");
 const playlistStatus = document.querySelector("#playlist-status");
 const playlistLogin = document.querySelector("#playlist-login");
+const nameInput = document.querySelector("#slide-name");
 const itemList = document.querySelector("#item-list");
 const fileInput = document.querySelector("#photo");
 const captionInput = document.querySelector("#caption");
@@ -30,6 +31,7 @@ let library = [];
 let originals = new Map();
 let serverReady = false;
 let selected;
+let initialItems = [];
 let items = new Map();
 let removed = new Map();
 let target;
@@ -213,8 +215,9 @@ function loadSelection(id = "", preferredTarget) {
   discardFile();
   grab = undefined;
   selected = library.find(slide => slide.id === id);
-  const initial = selected?.items ?? [{type: "clock"}];
-  items = new Map(initial.map(item => [item.type, {...item}]));
+  nameInput.value = selected?.name ?? "";
+  initialItems = selected?.items ?? [{type: "clock"}];
+  items = new Map(initialItems.map(item => [item.type, {...item}]));
   removed = new Map();
   target = items.has(preferredTarget) ? preferredTarget : types.find(type => items.has(type));
   if (!selected) {
@@ -244,8 +247,12 @@ function acceptPlaylist(next, deletedId) {
   // Preserve the unsaved item draft, file and controls while managing the list.
   if (selected) {
     const current = library.find(slide => slide.id === selected.id);
-    if (current) selected = current;
-    else report("편집 중인 슬라이드가 삭제되었습니다. 다른 슬라이드를 선택해 주세요.", true);
+    if (current) {
+      if (nameInput.value === selected.name) nameInput.value = current.name;
+      selected = current;
+    } else {
+      report("편집 중인 슬라이드가 삭제되었습니다. 다른 슬라이드를 선택해 주세요.", true);
+    }
     viewLink.hidden = !current?.visible || !current.items.length;
   }
   renderPlaylist(library, selected?.id);
@@ -433,6 +440,14 @@ form.addEventListener("submit", async event => {
     if (item.position) value.position = item.position;
     return value;
   })};
+  const name = nameInput.value.trim();
+  if (name !== (selected?.name ?? "")) {
+    settings.name = name;
+    // A rename alone should preserve content another editor may have saved.
+    if (selected && !withFile && JSON.stringify([...items.values()]) === JSON.stringify(initialItems)) {
+      delete settings.items;
+    }
+  }
   if (!selected) {
     settings.uploadId = uploadId;
     settings.visible = draftVisible.checked;

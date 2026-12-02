@@ -167,6 +167,28 @@ class SlideStoreTests(unittest.TestCase):
         new = store.save(None, {"items": [{"type": "clock"}]})
         self.assertEqual([s["id"] for s in store.list_slides()], expected + [new["id"]])
 
+    def test_name_on_existing_playlist_survives_restart_and_edits_from_older_clients(self):
+        directory = self.data / "older-playlist"
+        directory.mkdir()
+        key = "moraine-lake"
+        with closing(sqlite3.connect(directory / "slides.sqlite3")) as db, db:
+            db.execute("CREATE TABLE playlist (id TEXT PRIMARY KEY, position INTEGER, visible INTEGER)")
+            db.execute("INSERT INTO playlist VALUES (?, 0, 0)", (key,))
+        store = SlideStore(self.public, directory)
+        original = store.list_slides(include_hidden=True)[0]
+        renamed = {**original, "name": "방학 안내"}
+        self.assertEqual(store.save(key, {"name": renamed["name"]}), renamed)
+        self.assertEqual(store.save(key, {"items": original["items"]}), renamed)
+        for invalid in (None, 12, "가" * 121):
+            with self.subTest(name=invalid), self.assertRaises(SlideInputError):
+                store.save(key, {"name": invalid})
+        with self.assertRaises(SlideInputError):
+            store.save(key, {"name": "새 이름", "items": [{"type": "caption", "text": ""}]})
+        reopened = SlideStore(self.public, directory)
+        self.assertEqual(reopened.list_slides(include_hidden=True)[0], renamed)
+        self.assertNotIn(key, [s["id"] for s in reopened.list_slides()])
+        self.assertEqual(reopened.save(key, {"name": ""}), original)
+
     def test_delete_bundled_and_uploaded_slides_does_not_revive_ids(self):
         settings = {"uploadId": "f" * 32, "items": [{"type": "photo"}]}
         upload = ("제주", "image/webp", (self.public / "photos/jeju.webp").read_bytes())

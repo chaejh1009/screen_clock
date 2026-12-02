@@ -107,6 +107,35 @@ class AdminAccessTests(unittest.TestCase):
         public = json.loads(self.request("GET", "/api/slides")[2])
         self.assertEqual(next(s["items"] for s in public if s["id"] == key), [caption])
 
+    def test_upload_with_display_name_then_rename_the_playing_slide(self):
+        with patch("admin_auth.valid_credentials", return_value=True):
+            cookie = self.login("test-only")[1]["Set-Cookie"].split(";", 1)[0]
+        image = (Path(__file__).resolve().parents[1] / "public/photos/jeju.webp").read_bytes()
+        settings = {"uploadId": "e" * 32, "name": "  제주 일정  ", "items": [{"type": "photo"}]}
+        multipart = (b'--upload\r\nContent-Disposition: form-data; name="photo"; filename="IMG_0712.webp"\r\n'
+                     b'Content-Type: image/webp\r\n\r\n' + image +
+                     b'\r\n--upload\r\nContent-Disposition: form-data; name="settings"\r\n\r\n' +
+                     json.dumps(settings).encode() + b'\r\n--upload--\r\n')
+        headers = {"Cookie": cookie, "Content-Type": "multipart/form-data; boundary=upload"}
+        status, _, body = self.request("POST", "/api/slides", multipart, **headers)
+        self.assertEqual(status, 201)
+        original = json.loads(body)["slide"]
+        self.assertEqual(original["name"], "제주 일정")
+
+        url = "/api/slides/" + original["id"]
+        status, _, body = self.request("PUT", url, json.dumps({"name": "오후 산책"}), Cookie=cookie,
+                                       **{"Content-Type": "application/json"})
+        self.assertEqual(status, 200)
+        renamed = {**original, "name": "오후 산책"}
+        self.assertEqual(json.loads(body)["slide"], renamed)
+        self.assertEqual(self.request("GET", original["src"])[2], image)
+        for path in ("/api/slides", "/api/admin/slides"):
+            self.assertEqual(json.loads(self.request("GET", path, Cookie=cookie)[2])[-1], renamed)
+        self.assertEqual(json.loads(self.request("POST", "/api/slides", multipart, **headers)[2])["slide"], renamed)
+
+        cleared = self.server.slides.save(original["id"], {"name": " "})
+        self.assertEqual(cleared["name"], "IMG_0712")
+
     def test_playlist_permissions_order_hidden_photos_and_deletion(self):
         key = "campus-hours-dec-11"
         url = "/api/admin/slides/" + key
