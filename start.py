@@ -5,6 +5,8 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import sys
+import webbrowser
 from functools import partial
 from http import HTTPStatus
 from http.client import HTTPException
@@ -320,15 +322,29 @@ def run_kiosk(command, server):
                     kiosk.wait()
 
 
+def open_clock(url):
+    try:
+        if webbrowser.open_new_tab(url):
+            return
+    except (OSError, webbrowser.Error):
+        pass
+    print(f"브라우저에서 시계 주소를 직접 열어 주세요. {url}", flush=True)
+
+
 def main():
     project_dir = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="풍경 시계와 사진 관리 서버")
-    parser.add_argument("--serve", action="store_true", help="키오스크 없이 웹 서버만 실행")
-    parser.add_argument("--host", help="접속을 받을 주소 (기본 0.0.0.0, --serve에서는 127.0.0.1)")
+    parser.add_argument("--serve", action="store_true", help="웹 서버만 실행")
+    parser.add_argument("--host", help="접속을 받을 주소 (기본 127.0.0.1, 키오스크는 0.0.0.0)")
     parser.add_argument("--port", type=int, default=8000, help="웹 서버 포트 (기본 8000)")
     parser.add_argument("--data-dir", type=Path, default=project_dir / "data", help="사진과 멘트 저장 폴더")
     args = parser.parse_args()
-    if not args.serve:
+    use_kiosk = (
+        not args.serve
+        and sys.platform == "linux"
+        and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    )
+    if use_kiosk:
         cage = shutil.which("cage")
         chromium = shutil.which("chromium") or shutil.which("chromium-browser")
         if not cage or not chromium:
@@ -341,7 +357,7 @@ def main():
         raise SystemExit("start.py와 함께 public 폴더를 복사하세요.")
 
     handler = partial(ClockRequestHandler, directory=public_dir)
-    host = args.host or ("127.0.0.1" if args.serve else "0.0.0.0")
+    host = args.host or ("0.0.0.0" if use_kiosk else "127.0.0.1")
     try:
         with ThreadingHTTPServer((host, args.port), handler) as server:
             server.kiosk = None
@@ -354,22 +370,25 @@ def main():
                 local_host = "127.0.0.1" if host == "0.0.0.0" else host
                 url = f"http://{local_host}:{server.server_port}"
                 server.kiosk_origin = url
+                print(f"풍경 시계  {url}/", flush=True)
                 print(f"사진 관리  {url}/manage.html", flush=True)
                 if host == "0.0.0.0":
                     print(f"같은 네트워크에서 사진 관리  http://<서버 IP>:{server.server_port}/manage.html", flush=True)
-                if args.serve:
-                    try:
-                        server.serve_forever()
-                    except KeyboardInterrupt:
-                        pass
-                    return 0
-                with TemporaryDirectory(prefix="screen-clock-") as profile:
-                    command = [
-                        cage, "-s", "--", chromium, "--ozone-platform=wayland", "--kiosk",
-                        "--no-first-run", "--no-default-browser-check", f"--user-data-dir={profile}",
-                        f"{url}/?kiosk=1",
-                    ]
-                    return run_kiosk(command, server)
+                if use_kiosk:
+                    with TemporaryDirectory(prefix="screen-clock-") as profile:
+                        command = [
+                            cage, "-s", "--", chromium, "--ozone-platform=wayland", "--kiosk",
+                            "--no-first-run", "--no-default-browser-check", f"--user-data-dir={profile}",
+                            f"{url}/?kiosk=1",
+                        ]
+                        return run_kiosk(command, server)
+                if not args.serve:
+                    Thread(target=open_clock, args=(f"{url}/",), daemon=True).start()
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+                return 0
             finally:
                 sync_stop.set()
     except OSError as error:
